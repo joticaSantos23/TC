@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Guess | Protocolo de Marketing</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --cyber-red: #ff003c;
+            --cyber-blue: #00f2ff;
+            --hot: #ff003c;
+            --warm: #ffcc00;
+            --cold: #00d4ff;
+            --win: #39ff14;
+        }
+
+        #splash-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.8s ease;
+        }
+
+        #splash-screen h1 {
+            color: var(--cyber-red);
+            font-size: 4rem;
+            text-shadow: 0 0 20px var(--cyber-red);
+            font-family: 'Courier New', Courier, monospace;
+            text-align: center;
+            margin-bottom: 30px;
+            animation: glitch 1s infinite;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: white;
+            font-family: 'Orbitron', sans-serif; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            
+        }
+
+        #game-container {
+            text-align: center;
+            align-content: 990px;
+            padding: 50px;
+            border: 8px solid var(--cyber-blue);
+            border-radius: 99px;
+            box-shadow: 15 15 15px var(--cyber-blue);
+            transition: all 0.4s ease;
+           width: 670px;
+           max-width: 680%;
+           height: 500%;
+           max-height: 500px;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        #timer { font-size: 4rem; color: var(--cyber-red); font-weight: 900; }
+        
+        input {
+            background: #111;
+            border: 1px solid var(--cyber-blue);
+            color: white;
+            padding: 15px;
+            font-size: 1.8rem;
+            width: 100px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            text-transform: uppercase;
+            margin: 5px;
+        }
+
+        #guess-btn { background: var(--cyber-blue); color: black; }
+        #reset-btn { background: #333; color: white; display: none; }
+
+        #history { margin-top: 20px; font-family: monospace; color: #666; }
+
+        @keyframes glitch {
+            0% { transform: skew(2deg); }
+            50% { transform: skew(-2deg); opacity: 0.8; }
+            100% { transform: skew(2deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <h1>WELCOME TO<br>CYBER GUESS</h1>
+    <button class="btn" id="start-btn" style="background: var(--cyber-red); color: white;">INICIAR PROTOCOLO</button>
+</div>
+
+<div id="game-container">
+    <div id="timer">60</div>
+    <h2 id="status-text">ESPERANDO SEÑAL...</h2>
+    
+    <input type="number" id="user-input" placeholder="00">
+    <br>
+    <button class="btn" id="guess-btn">ADIVINAR</button>
+    <button class="btn" id="reset-btn">REINTENTAR</button>
+
+    <div id="feedback"></div>
+    <div id="history"></div>
+</div>
+
+<script>
+    let secretNumber, timeLeft, timerInterval, gameActive;
+    let attempts = [];
+
+    const splash = document.getElementById('splash-screen');
+    const container = document.getElementById('game-container');
+    const timerDisplay = document.getElementById('timer');
+    const inputField = document.getElementById('user-input');
+    const historyDisplay = document.getElementById('history');
+    const feedback = document.getElementById('feedback');
+    const guessBtn = document.getElementById('guess-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    function initGame() {
+        secretNumber = Math.floor(Math.random() * 100) + 1;
+        timeLeft = 60;
+        gameActive = true;
+        attempts = [];
+        
+        timerDisplay.textContent = timeLeft;
+        timerDisplay.style.color = "var(--cyber-red)";
+        historyDisplay.textContent = "HISTORIAL: VACIÓ";
+        feedback.textContent = "Introduce un número del 1 al 100";
+        inputField.disabled = false;
+        inputField.value = "";
+        guessBtn.style.display = "inline-block";
+        resetBtn.style.display = "none";
+        container.style.borderColor = "var(--cyber-blue)";
+        container.style.boxShadow = "0 0 15px var(--cyber-blue)";
+        
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.textContent = timeLeft;
+            if (timeLeft <= 10) timerDisplay.style.animation = "glitch 0.2s infinite";
+            
+            if (timeLeft <= 0) {
+                endGame(false, "¡TIEMPO AGOTADO! ☠️");
+            }
+        }, 1000);
+    }
+
+    function checkGuess() {
+        const guess = parseInt(inputField.value);
+        if (isNaN(guess) || guess < 1 || guess > 100) return;
+
+        const distance = Math.abs(guess - secretNumber);
+        attempts.push(guess);
+        historyDisplay.textContent = `HISTORIAL: ${attempts.join(' | ')}`;
+        inputField.value = "";
+        inputField.focus();
+
+        if (distance === 0) {
+            endGame(true, "ACCESO CONCEDIDO 🏆");
+            updateVisuals('win');
+        } else if (distance <= 5) {
+            feedback.textContent = "🔥 CALIENTE: ¡ESTÁS ENCIMA!";
+            updateVisuals('hot');
+        } else if (distance <= 15) {
+            feedback.textContent = "🟡 TIBIO: TE ESTÁS ACERCANDO.";
+            updateVisuals('warm');
+        } else {
+            feedback.textContent = "❄️ FRÍO: FUERA DE RANGO.";
+            updateVisuals('cold');
+        }
+    }
+
+    function updateVisuals(type) {
+        const color = getComputedStyle(document.documentElement).getPropertyValue(`--${type}`);
+        container.style.borderColor = color;
+        container.style.boxShadow = `0 0 30px ${color}`;
+    }
+
+    function endGame(win, message) {
+        gameActive = false;
+        clearInterval(timerInterval);
+        feedback.textContent = `${message} El código era: ${secretNumber}`;
+        inputField.disabled = true;
+        guessBtn.style.display = "none";
+        resetBtn.style.display = "inline-block";
+        timerDisplay.style.animation = "none";
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        splash.style.opacity = '0';
+        setTimeout(() => splash.style.display = 'none', 800);
+        initGame();
+    });
+
+    guessBtn.addEventListener('click', checkGuess);
+    resetBtn.addEventListener('click', initGame);
+    inputField.addEventListener('keypress', (e) => { if(e.key === 'Enter') checkGuess(); });
+
+</script>
+</body>
+</html>
